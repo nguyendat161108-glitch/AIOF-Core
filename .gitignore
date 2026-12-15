@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+AGENTS.md
+HANDOFF.md
+LESSONS.md
+memory/
+projects/
+communication/tasks/
+communication/reports/
+optimization/METRICS.jsonl
