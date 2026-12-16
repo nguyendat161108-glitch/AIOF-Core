@@ -1,9 +1,10 @@
-from pathlib import Path
-import sys
+"""Validate required workspace files and structured task JSON state."""
+import argparse
 import json
+import sys
 from task_manager import TRANSITIONS, task_path
+from workspace import add_workspace_argument, resolve_workspace_root
 
-ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "AGENTS.md", "HANDOFF.md", "LESSONS.md", "README.md",
     "core/SYSTEM.md", "core/AGENT_ROLES.md", "core/WORKFLOW.md",
@@ -13,6 +14,7 @@ REQUIRED = (
     "quality/ACCEPTANCE_CRITERIA.md", "quality/REVIEW.md",
     "quality/FAILURE_RECOVERY.md", "templates/TASK.md", "templates/REPORT.md",
 )
+
 
 def validate(root):
     errors = []
@@ -52,9 +54,23 @@ def validate(root):
             errors.append(f"Invalid task {path.name}: {exc}")
     return errors
 
-if __name__ == "__main__":
-    errors = validate(ROOT)
+
+def build_parser():
+    p = argparse.ArgumentParser(description="Validate required files and task JSON state in an external AIOF workspace.")
+    add_workspace_argument(p)
+    return p
+
+
+def main(argv=None):
+    p = build_parser()
+    a = p.parse_args(argv)
+    root = resolve_workspace_root(p, a.workspace_root)
+    errors = validate(root)
     for error in errors:
         print(error)
     print("FAIL" if errors else f"PASS: {len(REQUIRED)} required files")
     sys.exit(bool(errors))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,9 @@
+"""Summarize observed metrics for Done tasks."""
+import argparse
 import json
-from task_manager import ROOT, task_path
+from task_manager import task_path
+from workspace import add_workspace_argument, resolve_workspace_root
+
 
 def summarize(root):
     path = root / "optimization/METRICS.jsonl"
@@ -21,5 +25,19 @@ def summarize(root):
             entry["known_tokens"] += row["input_tokens"] + row["output_tokens"]
     return totals
 
+
+def build_parser():
+    p = argparse.ArgumentParser(description="Summarize observed metrics for Done tasks in an external AIOF workspace.")
+    add_workspace_argument(p)
+    return p
+
+
+def main(argv=None):
+    p = build_parser()
+    a = p.parse_args(argv)
+    root = resolve_workspace_root(p, a.workspace_root)
+    print(json.dumps(summarize(root), indent=2))
+
+
 if __name__ == "__main__":
-    print(json.dumps(summarize(ROOT), indent=2))
+    main()
