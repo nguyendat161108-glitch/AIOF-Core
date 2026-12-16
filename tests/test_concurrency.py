@@ -569,12 +569,15 @@ class ConcurrencyAndIntegrityTests(unittest.TestCase):
             reports_link.unlink()
 
             opt_link = root / "optimization"
+            opt_backup = root / "optimization-original"
+            opt_link.rename(opt_backup)
             os.symlink(str(outside), str(opt_link), target_is_directory=True)
             with self.assertRaises(ValueError):
                 summarize(root)
             with self.assertRaises(ValueError):
                 record(root, "OK-01", "agent")
             opt_link.unlink()
+            opt_backup.rename(opt_link)
 
             os.symlink(str(outside / "BAD-01.json"), str(comm_dir / "tasks" / "BAD-01.json"))
             errs = validate(root)
