@@ -1,19 +1,21 @@
 """Write immutable, task-linked handoff reports."""
 import argparse
-import json
 from datetime import datetime, timezone
-from task_manager import task_path
-from workspace import add_workspace_argument, resolve_workspace_root
+import json
+from pathlib import Path
+from task_manager import read_task
+from workspace import add_workspace_argument, resolve_workspace_root, safe_workspace_path
 
 
 def report(root, task_id, result, evidence, blocker, next_step):
-    task = json.loads(task_path(root, task_id).read_text(encoding="utf-8"))
+    task = read_task(root, task_id)
     if not all(s.strip() for s in (result, evidence, next_step)):
         raise ValueError("Result, evidence and next step required")
     stamp = datetime.now(timezone.utc)
-    folder = root / "communication" / "reports"
+    folder = safe_workspace_path(root, Path("communication") / "reports")
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / (task_id + "-" + stamp.strftime("%Y%m%dT%H%M%S%fZ") + ".json")
+    filename = task_id + "-" + stamp.strftime("%Y%m%dT%H%M%S%fZ") + ".json"
+    path = safe_workspace_path(root, Path("communication") / "reports" / filename)
     with path.open("x", encoding="utf-8") as f:
         json.dump(
             dict(

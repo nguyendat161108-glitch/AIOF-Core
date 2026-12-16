@@ -1,12 +1,12 @@
 """Summarize observed metrics for Done tasks."""
 import argparse
 import json
-from task_manager import task_path
-from workspace import add_workspace_argument, resolve_workspace_root
+from task_manager import read_task
+from workspace import add_workspace_argument, resolve_workspace_root, safe_workspace_path
 
 
 def summarize(root):
-    path = root / "optimization/METRICS.jsonl"
+    path = safe_workspace_path(root, "optimization/METRICS.jsonl")
     totals = {}
     if not path.exists():
         return totals
@@ -14,7 +14,7 @@ def summarize(root):
         if not line.strip():
             continue
         row = json.loads(line)
-        task = json.loads(task_path(root, row["task_id"]).read_text(encoding="utf-8"))
+        task = read_task(root, row["task_id"])
         if task["status"] != "Done":
             continue
         entry = totals.setdefault(task["id"], {"records": 0, "known_tokens": 0, "unknown_records": 0})
@@ -36,7 +36,10 @@ def main(argv=None):
     p = build_parser()
     a = p.parse_args(argv)
     root = resolve_workspace_root(p, a.workspace_root)
-    print(json.dumps(summarize(root), indent=2))
+    try:
+        print(json.dumps(summarize(root), indent=2))
+    except (ValueError, OSError, KeyError) as exc:
+        p.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":

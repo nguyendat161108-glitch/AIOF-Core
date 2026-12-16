@@ -1,7 +1,7 @@
 """Assemble bounded markdown context from an AIOF workspace."""
 import argparse
 import re
-from workspace import add_workspace_argument, resolve_workspace_root
+from workspace import add_workspace_argument, resolve_workspace_root, safe_workspace_path
 
 DEFAULT = ("AGENTS.md", "HANDOFF.md", "LESSONS.md")
 
@@ -10,8 +10,8 @@ def build(root, paths, limit=12000, lesson_sections=()):
     chunks = []
     size = 0
     for name in dict.fromkeys(paths):
-        path = (root / name).resolve()
-        if not path.is_relative_to(root.resolve()) or path.suffix != ".md":
+        path = safe_workspace_path(root, name)
+        if path.suffix != ".md":
             raise ValueError(f"Invalid document: {name}")
         with path.open(encoding="utf-8") as f:
             content = f.read() if name == "LESSONS.md" and lesson_sections else f.read(limit + 1)

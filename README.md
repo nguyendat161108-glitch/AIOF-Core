@@ -1,5 +1,9 @@
 # AIOF Core
 
+## Concurrency and data integrity
+
+Task writers and readers now share per-task OS locks with bounded timeouts; JSON updates are validated and atomically replaced. Bootstrap publishes a staged skeleton without deleting foreign final-directory data on failure. See [Concurrency semantics and recovery](docs/CONCURRENCY.md) for path boundaries, Windows behavior, retained staging recovery, and limits. Handoff/metrics output writes are not transactional in this release.
+
 Experimental Python tools for multi-agent task workflows, context selection, handoff reports and observed metrics. No external Python dependencies. Python 3.11+ recommended.
 
 ## Tests
