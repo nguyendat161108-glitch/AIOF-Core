@@ -1,9 +1,9 @@
 """Validate required workspace files and structured task JSON state."""
 import argparse
-import json
+from pathlib import Path
 import sys
-from task_manager import TRANSITIONS, task_path
-from workspace import add_workspace_argument, resolve_workspace_root
+from task_manager import read_task, task_path
+from workspace import add_workspace_argument, resolve_workspace_root, safe_workspace_path
 
 REQUIRED = (
     "AGENTS.md", "HANDOFF.md", "LESSONS.md", "README.md",
@@ -20,36 +20,22 @@ def validate(root):
     errors = []
     for name in REQUIRED:
         try:
-            if not (root / name).read_text(encoding="utf-8").strip():
+            path = safe_workspace_path(root, name)
+            if not path.read_text(encoding="utf-8").strip():
                 errors.append(f"Empty: {name}")
-        except (OSError, UnicodeError) as exc:
+        except (OSError, UnicodeError, ValueError) as exc:
             errors.append(f"Unreadable: {name}: {exc}")
-    for path in (root / "communication/tasks").glob("*.json"):
+    try:
+        tasks_dir = safe_workspace_path(root, Path("communication") / "tasks")
+    except ValueError as exc:
+        errors.append(f"Invalid tasks directory: {exc}")
+        return errors
+    for path in sorted(tasks_dir.glob("*.json")):
         try:
-            task = json.loads(path.read_text(encoding="utf-8"))
-            if task_path(root, task["id"]) != path or task["status"] not in TRANSITIONS:
+            resolved_path = safe_workspace_path(root, Path("communication") / "tasks" / path.name)
+            task = read_task(root, path.stem)
+            if task_path(root, task["id"]) != resolved_path:
                 raise ValueError("Invalid ID or status")
-            for key in ("executor", "objective", "scope", "criteria"):
-                if not isinstance(task[key], str) or not task[key].strip():
-                    raise ValueError("Invalid field: " + key)
-            if not isinstance(task["history"], list):
-                raise ValueError("Invalid history")
-            state = "Pending"
-            for entry in task["history"]:
-                if not isinstance(entry, dict):
-                    raise ValueError("Invalid history entry")
-                if entry.get("previous") != state or entry.get("next") not in TRANSITIONS[state]:
-                    raise ValueError("Invalid history transition")
-                if not isinstance(entry.get("note"), str) or not entry["note"].strip():
-                    raise ValueError("Missing history note")
-                if entry["next"] in {"Approved", "Done"} and entry.get("owner_confirmed") is not True:
-                    raise ValueError("Missing owner confirmation")
-                for key in ("actor", "timestamp"):
-                    if entry.get(key) is not None and (not isinstance(entry[key], str) or not entry[key].strip()):
-                        raise ValueError("Invalid history " + key)
-                state = entry["next"]
-            if state != task["status"]:
-                raise ValueError("History/status mismatch")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid task {path.name}: {exc}")
     return errors

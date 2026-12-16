@@ -1,14 +1,15 @@
 """Record observed metrics; unknown values remain null."""
 import argparse
+from datetime import datetime, timezone
 import json
 import math
-from datetime import datetime, timezone
-from task_manager import task_path
-from workspace import add_workspace_argument, resolve_workspace_root
+from pathlib import Path
+from task_manager import read_task
+from workspace import add_workspace_argument, resolve_workspace_root, safe_workspace_path
 
 
 def record(root, task_id, agent, input_tokens=None, output_tokens=None, cached_tokens=None, seconds=None, attempts=None):
-    task_path(root, task_id).read_text(encoding="utf-8")
+    read_task(root, task_id)
     for value in (input_tokens, output_tokens, cached_tokens, attempts):
         if value is not None and (type(value) is not int or value < 0):
             raise ValueError("Counts must be nonnegative integers")
@@ -28,7 +29,7 @@ def record(root, task_id, agent, input_tokens=None, output_tokens=None, cached_t
         seconds=seconds,
         attempts=attempts,
     )
-    path = root / "optimization" / "METRICS.jsonl"
+    path = safe_workspace_path(root, Path("optimization") / "METRICS.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
