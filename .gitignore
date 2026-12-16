@@ -1,4 +1,5 @@
 __pycache__/
+.codex-token-guard/
 *.pyc
 .env
 .env.*
